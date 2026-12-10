@@ -1,0 +1,17 @@
+.git
+.env
+**/node_modules
+frontend/dist
+backend/kanji
+backend/kanji.exe
+backend/vendor
+backend/data
+data
+backups
+tools
+patches
+# 학습 데이터는 이미지에 넣지 않는다 (서버의 content-base 폴더를 BASE_DIR 로 연결)
+backend/content/base
+backend/testdata
+.github
+docs

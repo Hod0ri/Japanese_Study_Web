@@ -1,0 +1,21 @@
+# HTTPS 인증서는 Caddy가 Let's Encrypt로 자동 발급·갱신한다.
+# 중국·홍콩·마카오·대만 IP 차단은 앱이 한다 (docker-compose.yml 의 GEOBLOCK_COUNTRIES).
+
+kanji.hod0ri.me {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy app:8080 {
+		# 앱에는 실제 방문자 IP 하나만 넘긴다 (로그인 잠금·요청 횟수 제한 기준)
+		header_up X-Forwarded-For {client_ip}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

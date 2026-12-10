@@ -1,0 +1,11 @@
+{
+  "name": "상용한자 한 세트",
+  "short_name": "한자 한 세트",
+  "description": "하루 한 세트로 익히는 일본 상용한자",
+  "start_url": "/#/",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#1E3A6E",
+  "lang": "ko",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
