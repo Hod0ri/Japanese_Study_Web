@@ -1,0 +1,55 @@
+# 비밀 정보
+.env
+.env.*
+!.env.example
+
+# 프론트엔드 (Node)
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# 백엔드 (Go)
+# go build 결과 (리눅스·맥)
+backend/kanji
+# 윈도우 빌드 결과 (kanji.exe)
+*.exe
+*.exe~
+# go test -c 결과
+*.test
+# 커버리지 (coverage.out) 등
+*.out
+coverage.*
+go.work
+go.work.sum
+# kanji audit 결과
+backend/audit.txt
+# 의존성은 go.mod·go.sum 으로 빌드할 때 받는다 (go mod vendor 결과는 올리지 않음)
+backend/vendor/
+
+# 실행하며 생기는 DB·백업
+backend/data/
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+
+# 학습 데이터(한자·단어 내용, 예문, 뜻) — 저장소에 올리지 않는다
+backend/content/base/*.txt
+patches/*.txt
+
+# 개인 문서 (배포·학습 규칙·콘텐츠 메모)
+docs/
+
+# 도구
+__pycache__/
+*.pyc
+
+# 편집기·운영체제
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+

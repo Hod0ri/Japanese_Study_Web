@@ -1,0 +1,20 @@
+# 내 컴퓨터에서 돌려 보기 (HTTPS 없이): docker compose -f compose.local.yml up --build → http://localhost:8080
+# 학습 데이터는 backend/content/base 를 그대로 연결한다 (없으면 BASE_DIR 을 backend/testdata/base 로 바꿔 테스트 데이터로)
+services:
+  app:
+    build: .
+    image: kanji-app:local
+    environment:
+      TZ: Asia/Seoul
+      COOKIE_SECURE: "false"
+      ADMIN_ID: admin
+      ADMIN_PASSWORD: admin1234
+    volumes:
+      - kanji_local:/data
+      - ./backend/content/base:/content-base:ro
+      - ./patches:/patches:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  kanji_local:

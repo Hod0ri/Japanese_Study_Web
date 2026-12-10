@@ -1,0 +1,19 @@
+# golangci-lint v2 설정 (CI에서 실행)
+version: "2"
+linters:
+  default: none
+  enable:
+    - govet       # go vet
+    - staticcheck # 흔한 버그·쓸모없는 코드 (gosimple·stylecheck 포함)
+    - ineffassign # 쓰이지 않는 대입
+    - unused      # 안 쓰는 함수·변수
+    - misspell
+  settings:
+    staticcheck:
+      # 버그를 찾는 검사(SA)만 켠다. 이름·문구 같은 스타일 검사는 쓰지 않는다
+      checks: ["SA*"]
+formatters:
+  enable:
+    - gofmt
+run:
+  modules-download-mode: readonly
