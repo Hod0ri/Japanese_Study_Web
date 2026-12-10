@@ -1,6 +1,6 @@
 # 상용한자 한 세트 — Go 백엔드 + Svelte 5 프론트엔드를 하나의 작은 이미지로
 # 1) 프론트엔드 빌드 (Svelte 5 + TypeScript + Vite). 타입 오류가 있으면 빌드가 멈춘다
-FROM node:22-alpine AS web
+FROM node:25-alpine AS web
 WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
