@@ -1,0 +1,150 @@
+# PR·푸시마다 도는 검사. 실제 학습 데이터는 저장소에 없으므로 테스트는 backend/testdata 의 가짜 데이터로 돈다.
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: 프론트엔드 (lint · 타입 · 빌드)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: ESLint · Prettier
+        run: npm run lint
+      - name: 타입 검사 (svelte-check)
+        run: npm run check
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: frontend/dist
+          retention-days: 3
+
+  backend:
+    name: 백엔드 (lint · 빌드)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v7
+        with:
+          # 보안 패치가 나오는 최신 Go 로 검사·빌드한다 (go.mod 의 go 1.24 는 최소 버전)
+          go-version: stable
+          cache-dependency-path: backend/go.sum
+      - name: gofmt
+        run: |
+          out=$(gofmt -l $(ls *.go))
+          if [ -n "$out" ]; then echo "gofmt 가 필요한 파일:"; echo "$out"; exit 1; fi
+      - run: go mod verify
+      - run: go vet .
+      - name: 단위 테스트
+        run: go test ./...
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+          working-directory: backend
+      - name: govulncheck (알려진 취약점)
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+      - run: go build -o kanji .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kanji
+          path: backend/kanji
+          retention-days: 3
+
+  test:
+    name: 시나리오 테스트 · 문제 점검 (테스트 데이터)
+    needs: [frontend, backend]
+    runs-on: ubuntu-latest
+    env:
+      BASE_DIR: ${{ github.workspace }}/backend/testdata/base
+      CONTENT_DIR: ${{ github.workspace }}/backend/content
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: kanji
+          path: backend
+      - run: chmod +x backend/kanji
+      - name: 테스트 데이터가 최신인지 (tools/make_testdata.py 결과와 같은지)
+        run: |
+          python3 -I tools/make_testdata.py
+          git diff --exit-code backend/testdata
+      - name: 문제 점검 (겹치는 보기·빈칸 여러 개 등)
+        working-directory: backend
+        run: |
+          ./kanji audit | tee audit.txt
+          if grep -E '^(dup|cloze-multi-blank|cloze-wrong-is-word|pick-ambiguous|meaning-same-key|kanji-same-meaning|wcloze-blanks|w-same-reading)' audit.txt; then
+            echo "문제 점검에서 잘못된 보기가 나왔어요"; exit 1
+          fi
+      - name: 한자 세트 시나리오
+        working-directory: tools
+        run: node scenario.mjs
+      - name: 단어 세트 시나리오
+        working-directory: tools
+        run: node words_scenario.mjs
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: frontend/dist
+      - name: 보안 점검 (헤더·CSRF·세션·권한·입력·경로 탐색·비율 제한)
+        run: |
+          pip install --quiet requests
+          mkdir -p /tmp/sec
+          (cd backend && DB_FILE=/tmp/sec/k.db WEB_DIR=../frontend/dist COOKIE_SECURE=false PORT=8096 \
+            ADMIN_ID=secadmin ADMIN_PASSWORD=secadmin123 ./kanji > /tmp/sec/log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:8096/healthz && break; sleep 1; done
+          python3 tools/security_check.py http://localhost:8096
+          if grep -E '오류:|panic' /tmp/sec/log; then exit 1; fi
+
+  docker:
+    name: Docker 이미지 빌드
+    needs: [frontend, backend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  secrets:
+    name: 비밀 정보 검사 (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

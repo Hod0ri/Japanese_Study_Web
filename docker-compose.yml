@@ -1,0 +1,48 @@
+# 서버용: GitHub Actions 가 만든 이미지(GHCR)를 받아 실행한다. 이 파일과 Caddyfile 은 배포 때마다 서버로 복사된다.
+# 서버 폴더 구성 (DEPLOY_PATH):
+#   docker-compose.yml, Caddyfile   ← 배포가 덮어씀
+#   .env                            ← 직접 만듦 (관리자 계정 등)
+#   content-base/*.txt              ← 학습 데이터 (scripts/upload-data.sh 로 올림)
+#   patches/*.txt                   ← 운영 중 콘텐츠 패치
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/owner/japanese_study_web}:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Asia/Seoul
+      # 중국·홍콩·마카오·대만 IP 차단 (안내 페이지를 보여 줌). APNIC 공개 목록을 하루 한 번 받아 쓴다. 비우면 끔
+      GEOBLOCK_COUNTRIES: CN,HK,MO,TW
+    volumes:
+      - kanji_data:/data
+      - ./content-base:/content-base:ro # 학습 데이터 (저장소·이미지에 없음)
+      - ./patches:/patches:ro # 콘텐츠 패치(*.txt). 넣은 뒤 관리자 화면의 '패치 다시 읽기' 또는 재시작
+    expose:
+      - "8080"
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+volumes:
+  kanji_data:
+  caddy_data:
+  caddy_config:
