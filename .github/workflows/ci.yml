@@ -88,7 +88,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: kanji
           path: backend
@@ -110,7 +110,7 @@ jobs:
       - name: 단어 세트 시나리오
         working-directory: tools
         run: node words_scenario.mjs
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: web
           path: frontend/dist
