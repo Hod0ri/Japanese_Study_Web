@@ -48,7 +48,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           # 보안 패치가 나오는 최신 Go 로 검사·빌드한다 (go.mod 의 go 1.24 는 최소 버전)
           go-version: stable
