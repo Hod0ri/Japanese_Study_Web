@@ -20,7 +20,7 @@ RUN CGO_ENABLED=1 go build -trimpath \
     -o /out/kanji .
 
 # 3) 실행 이미지
-FROM alpine:3.21
+FROM alpine:3.25
 RUN addgroup -S app && adduser -S -G app -h /app app \
  && mkdir -p /data /patches /content-base && chown app:app /data
 ENV APP_ENV=production \
