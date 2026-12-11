@@ -45,9 +45,16 @@
     .then(reload)
     .catch((e) => (err = errMsg(e)));
 
+  // 저장 실패 시 오류 화면을 띄우고 null 을 돌려준다 (저장 중 화면에 멈추지 않게)
   async function post(step: Exclude<Step, 'done'>, results: QResult[]) {
     saving = true;
-    return api<StepRes>('POST', '/api/today/step', { step, results });
+    try {
+      return await api<StepRes>('POST', '/api/today/step', { step, results });
+    } catch (e) {
+      err = errMsg(e);
+      saving = false;
+      return null;
+    }
   }
   const progress = (j: number, n: number) => (counter = `${Math.min(j + 1, n)} / ${n}`);
 
@@ -74,8 +81,11 @@
   async function finishPreview(e: MouseEvent) {
     (e.currentTarget as HTMLButtonElement).disabled = true;
     const r = await post('preview', []);
+    if (!r) return;
+    if (!r.summary) return reload();
     sum = r.summary;
     if (t) t = { ...t, step: 'done' };
+    saving = false;
   }
 </script>
 
@@ -99,8 +109,7 @@
         onProgress={progress}
         chips={(q) => [whyChip(q), { cls: '', text: TYPE_LABEL[q.type] || '' }]}
         onDone={async (results) => {
-          await post('review', results);
-          reload();
+          if (await post('review', results)) reload();
         }}
       />
     </div>
@@ -125,8 +134,7 @@
         storeKey="set:{t.date}:lesson"
         onProgress={progress}
         onDone={async (results) => {
-          await post('lesson', results);
-          reload();
+          if (await post('lesson', results)) reload();
         }}
       />
     </div>
