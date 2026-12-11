@@ -754,7 +754,7 @@ table.simple td {
 
 /* ---------- 홈 ---------- */
 .home-head {
-  padding: 18px 20px 72px;
+  padding: 18px 20px 20px;
   display: flex;
   justify-content: space-between;
 }
@@ -769,7 +769,7 @@ table.simple td {
   font-size: 24px;
 }
 .home-body {
-  margin-top: -58px;
+  margin-top: 14px;
 }
 .set-row {
   display: flex;
